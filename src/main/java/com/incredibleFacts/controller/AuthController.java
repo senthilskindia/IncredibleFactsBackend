@@ -36,6 +36,19 @@ import org.springframework.web.bind.annotation.*;
                 return ResponseEntity.status(400).body("Username already exists");
             }
         }
+
+        @PostMapping("/forgot-password")
+        public ResponseEntity<String> forgotPassword(@RequestParam String email) {
+            boolean result = authService.forgotPassword(email);
+
+            if (result) {
+                return ResponseEntity.ok("Temporary password has been sent to your email.");
+            } else {
+                return ResponseEntity.status(404).body("User not found");
+            }
+        }
+
+
     }
 
 
