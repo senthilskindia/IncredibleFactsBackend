@@ -1,9 +1,12 @@
+package com.incrediblefacts.controller;
+import com.incrediblefacts.dto.ChangePasswordRequest;
+import org.springframework.http.HttpStatus;
 
-    package com.incredibleFacts.controller;
+
+import com.incrediblefacts.entity.User;
+import com.incrediblefacts.service.AuthService;
 
 
-import com.incredibleFacts.entity.User;
-import com.incredibleFacts.service.AuthService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -45,6 +48,30 @@ import org.springframework.web.bind.annotation.*;
                 return ResponseEntity.ok("Temporary password has been sent to your email.");
             } else {
                 return ResponseEntity.status(404).body("User not found");
+            }
+        }
+
+        @DeleteMapping("/delete")
+        public ResponseEntity<?> deleteUser(@RequestParam String email) {
+            if (email == null || email.isEmpty()) {
+                return ResponseEntity.badRequest().body("Email is required");
+            }
+
+            boolean deleted = authService.deleteUserByEmail(email);
+            if (deleted) {
+                return ResponseEntity.ok("User deleted successfully");
+            } else {
+                return ResponseEntity.badRequest().body("User not found");
+            }
+        }
+        @PostMapping("/change-password")
+        public ResponseEntity<?> changePassword(@RequestBody ChangePasswordRequest request) {
+            boolean changed = authService.changePassword(request.getEmail(), request.getCurrentPassword(), request.getNewPassword());
+
+            if (changed) {
+                return ResponseEntity.ok("Password changed successfully");
+            } else {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Current password is incorrect or user not found");
             }
         }
 

@@ -1,7 +1,7 @@
-package com.incredibleFacts.service;
+package com.incrediblefacts.service;
 
-import com.incredibleFacts.entity.User;
-import com.incredibleFacts.repository.UserRepository;
+import com.incrediblefacts.entity.User;
+import com.incrediblefacts.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.util.List;
@@ -47,5 +47,28 @@ public class AuthService {
         return false;
     }
 
+    public boolean deleteUserByEmail(String email) {
+        List<User> users = userRepository.findByEmail(email.toLowerCase());
+        if (!users.isEmpty()) {
+            userRepository.delete(users.get(0));
+            return true;
+        }
+        return false;
+    }
+
+    public boolean changePassword(String email, String oldPassword, String newPassword) {
+        List<User> users = userRepository.findByEmail(email);
+
+        if (!users.isEmpty()) {
+            User user = users.get(0);
+            if (user.getPassword().equals(oldPassword)) {
+                user.setPassword(newPassword);
+                userRepository.save(user);
+                return true;
+            }
+        }
+
+        return false;
+    }
 
 }

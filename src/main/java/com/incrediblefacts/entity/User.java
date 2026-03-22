@@ -1,7 +1,8 @@
-package com.incredibleFacts.entity;
+package com.incrediblefacts.entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
+
 
 @Data
 @Entity

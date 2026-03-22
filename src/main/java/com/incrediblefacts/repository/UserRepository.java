@@ -1,6 +1,6 @@
-package com.incredibleFacts.repository;
+package com.incrediblefacts.repository;
 
-import com.incredibleFacts.entity.User;
+import com.incrediblefacts.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 import java.util.List;
