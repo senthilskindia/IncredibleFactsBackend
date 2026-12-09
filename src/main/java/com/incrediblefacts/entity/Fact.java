@@ -17,6 +17,10 @@ public class Fact {
     private String content;
     private LocalDate date;
 
+    // Relative URL of the fact's image, e.g. "/api/images/12". Clients add
+    // their own server address in front. Empty when the fact has no image.
+    private String imageUrl;
+
     // Getters and setters
     public Long getId() {
         return id;
@@ -56,5 +60,13 @@ public class Fact {
 
     public void setDate(LocalDate date) {
         this.date = date;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 }
