@@ -12,6 +12,8 @@ public class HealthController {
 
     @GetMapping("/api/health")
     public Map<String, Object> health() {
-        return Map.of("status", "UP", "time", Instant.now().toString());
+        // timeZone: the zone used for scheduling (the admin portal shows it).
+        return Map.of("status", "UP", "time", Instant.now().toString(),
+                "timeZone", java.util.TimeZone.getDefault().getID());
     }
 }

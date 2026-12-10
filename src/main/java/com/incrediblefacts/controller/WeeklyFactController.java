@@ -187,7 +187,8 @@ public class WeeklyFactController {
         }
         String s = String.valueOf(value);
         try {
-            return OffsetDateTime.parse(s).toLocalDateTime();
+            // Firebase sends UTC; store it in the app's time zone.
+            return OffsetDateTime.parse(s).atZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDateTime();
         } catch (RuntimeException e) {
             try {
                 return LocalDateTime.parse(s);
