@@ -2,6 +2,8 @@ package com.incrediblefacts.controller;
 
 import com.incrediblefacts.entity.FactLike;
 import com.incrediblefacts.exception.ApiException;
+import com.incrediblefacts.entity.DailyFactLike;
+import com.incrediblefacts.repository.DailyFactLikeRepository;
 import com.incrediblefacts.repository.FactLikeRepository;
 import com.incrediblefacts.repository.FactRepository;
 import com.incrediblefacts.security.AuthUser;
@@ -24,6 +26,9 @@ public class LikeController {
 
     @Autowired
     private FactRepository factRepository;
+
+    @Autowired
+    private DailyFactLikeRepository dailyLikeRepository;
 
     private Map<String, Object> state(Long factId, boolean liked) {
         Map<String, Object> body = new LinkedHashMap<>();
@@ -59,11 +64,14 @@ public class LikeController {
         return state(id, false);
     }
 
-    // Ids of the facts the signed-in user has liked.
+    // Ids of the facts the signed-in user has liked: topic facts (factIds)
+    // and daily facts (dailyFactIds).
     @GetMapping("/api/me/likes")
     public Map<String, Object> myLikes(HttpServletRequest request) {
         AuthUser me = CurrentUser.require(request);
         List<Long> ids = likeRepository.findByUserId(me.id()).stream().map(FactLike::getFactId).toList();
-        return Map.of("factIds", ids);
+        List<Long> daily = dailyLikeRepository.findByUserIdOrderByCreatedAtDesc(me.id()).stream()
+                .map(DailyFactLike::getDailyFactId).toList();
+        return Map.of("factIds", ids, "dailyFactIds", daily);
     }
 }

@@ -26,6 +26,12 @@ public class DailyFactController {
     @Autowired
     private AuditService auditService;
 
+    @Autowired
+    private com.incrediblefacts.repository.DailyFactLikeRepository likeRepository;
+
+    @Autowired
+    private com.incrediblefacts.repository.DailyFactBookmarkRepository bookmarkRepository;
+
     public static boolean isLive(DailyFact fact) {
         return Publishing.isLive(fact.getStatus(), fact.getPublishAt());
     }
@@ -103,6 +109,8 @@ public class DailyFactController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteFact(@PathVariable Long id, HttpServletRequest request) {
         DailyFact fact = repository.findById(id).orElseThrow(DailyFactController::notFound);
+        likeRepository.deleteByDailyFactId(id);
+        bookmarkRepository.deleteByDailyFactId(id);
         repository.deleteById(id);
         auditService.record(request, "DELETE", "DAILY_FACT", id, "Deleted daily fact " + AuditService.quote(fact.getText()));
         return ResponseEntity.noContent().build();

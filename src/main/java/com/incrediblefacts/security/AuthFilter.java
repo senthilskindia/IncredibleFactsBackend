@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
 // Registered in WebSecurityConfig (not as a @Component, to avoid running twice).
 public class AuthFilter extends OncePerRequestFilter {
 
-    private static final Pattern LIKE_PATH = Pattern.compile("^/api/facts/\\d+/(like|save)/?$");
+    private static final Pattern LIKE_PATH = Pattern.compile("^/api/(facts|daily-facts)/\\d+/(like|save)/?$");
 
     private final JwtService jwtService;
     private final ObjectMapper objectMapper;

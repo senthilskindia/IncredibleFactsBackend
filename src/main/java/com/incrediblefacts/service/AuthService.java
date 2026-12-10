@@ -44,6 +44,12 @@ public class AuthService {
     @Autowired
     private FactBookmarkRepository bookmarkRepository;
 
+    @Autowired
+    private com.incrediblefacts.repository.DailyFactLikeRepository dailyLikeRepository;
+
+    @Autowired
+    private com.incrediblefacts.repository.DailyFactBookmarkRepository dailyBookmarkRepository;
+
     private static String clean(String value) {
         return value == null ? null : value.trim();
     }
@@ -274,6 +280,8 @@ public class AuthService {
         User user = getById(userId);
         likeRepository.deleteByUserId(user.getId());
         bookmarkRepository.deleteByUserId(user.getId());
+        dailyLikeRepository.deleteByUserId(user.getId());
+        dailyBookmarkRepository.deleteByUserId(user.getId());
         userRepository.delete(user);
     }
 

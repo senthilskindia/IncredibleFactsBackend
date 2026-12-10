@@ -31,6 +31,12 @@ public class AdminBulkController {
     private DailyFactRepository dailyRepository;
 
     @Autowired
+    private com.incrediblefacts.repository.DailyFactLikeRepository dailyLikeRepository;
+
+    @Autowired
+    private com.incrediblefacts.repository.DailyFactBookmarkRepository dailyBookmarkRepository;
+
+    @Autowired
     private WeeklyFactSetRepository weeklyRepository;
 
     @Autowired
@@ -100,6 +106,8 @@ public class AdminBulkController {
         int count = 0;
         for (DailyFact fact : dailyRepository.findAllById(ids(body))) {
             if (action.equals("delete")) {
+                dailyLikeRepository.deleteByDailyFactId(fact.getId());
+                dailyBookmarkRepository.deleteByDailyFactId(fact.getId());
                 dailyRepository.deleteById(fact.getId());
             } else {
                 fact.setStatus(statusFor(action));

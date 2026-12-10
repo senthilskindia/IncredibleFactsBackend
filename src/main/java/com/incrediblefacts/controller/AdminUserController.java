@@ -34,6 +34,12 @@ public class AdminUserController {
     private FactBookmarkRepository bookmarkRepository;
 
     @Autowired
+    private com.incrediblefacts.repository.DailyFactLikeRepository dailyLikeRepository;
+
+    @Autowired
+    private com.incrediblefacts.repository.DailyFactBookmarkRepository dailyBookmarkRepository;
+
+    @Autowired
     private AuthService authService;
 
     @Autowired
@@ -102,6 +108,8 @@ public class AdminUserController {
         User user = find(id);
         likeRepository.deleteByUserId(id);
         bookmarkRepository.deleteByUserId(id);
+        dailyLikeRepository.deleteByUserId(id);
+        dailyBookmarkRepository.deleteByUserId(id);
         userRepository.deleteById(id);
         userStatusCache.invalidate(id);
         auditService.record(request, "DELETE", "USER", id, "Deleted user " + user.getUsername() + " (" + user.getEmail() + ")");
