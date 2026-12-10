@@ -1,0 +1,27 @@
+Welcome to Incredible Facts, {{name}}
+
+Thanks for joining Incredible Facts. Every day we bring you short, surprising facts from science, nature, sport, technology and our planet, just right for a two-minute break.
+
+Here's how to get the most out of the app:
+
+- Today's facts: fresh facts on your Home screen every day.
+- Five worlds to explore: Digital World, Into the Wild, Living Planet, The Science Spot and Sports Zone.
+- Save and share: save your favourites to read later, and share them with friends.
+- Fact of the day: turn on notifications for one new fact every morning at 9:00.
+
+Your first fact:
+{{fact}}
+{{buttonText}}
+Your account
+Username: {{username}}
+Email: {{email}}
+
+Forgot your password later? Tap "Forgot password" on the sign-in screen and we'll email you a code.
+
+Questions or ideas? Just reply to this email, or use Help and FAQ in the app.
+
+Happy exploring,
+The Incredible Facts team
+
+--
+You're receiving this because an Incredible Facts account was created with {{email}}. If this wasn't you, reply to this email and we'll remove it.

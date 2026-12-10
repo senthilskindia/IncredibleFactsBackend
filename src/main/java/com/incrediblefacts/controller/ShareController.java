@@ -51,6 +51,14 @@ public class ShareController {
                 "incrediblefacts://fact/daily/" + id);
     }
 
+    // "Open Incredible Facts" button in emails: opens the app on a phone
+    // that has it, otherwise shows where to get it.
+    @GetMapping("/open")
+    public ResponseEntity<String> open() {
+        return page(HttpStatus.OK, "Open Incredible Facts",
+                "Tap the button to open the app on your phone.", null, "incrediblefacts://home");
+    }
+
     static String escape(String s) {
         if (s == null) {
             return "";
@@ -75,7 +83,7 @@ public class ShareController {
                 .append(".label{display:inline-block;background:#EAF1F8;color:#355C7D;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}")
                 .append("h1{color:#1E3A5F;font-size:22px;margin:12px 0}p{line-height:1.6;color:#4A5568}")
                 .append(".btn{display:block;text-align:center;background:#355C7D;color:#fff;text-decoration:none;font-weight:600;padding:14px;border-radius:12px;margin-top:20px}")
-                .append(".muted{color:#7B9AB7;font-size:13px;text-align:center;margin-top:12px}</style></head><body><div class=\"wrap\">")
+                .append(".muted{color:#4D6F8E;font-size:13px;text-align:center;margin-top:12px}</style></head><body><div class=\"wrap\">")
                 .append("<div class=\"brand\">Incredible Facts</div><div class=\"card\">");
         if (label != null) {
             html.append("<span class=\"label\">").append(escape(label)).append("</span>");

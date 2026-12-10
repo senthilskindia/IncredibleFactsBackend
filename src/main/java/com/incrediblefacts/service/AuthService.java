@@ -36,6 +36,9 @@ public class AuthService {
     private MailService mailService;
 
     @Autowired
+    private WelcomeEmailService welcomeEmailService;
+
+    @Autowired
     private FactLikeRepository likeRepository;
 
     @Autowired
@@ -130,7 +133,9 @@ public class AuthService {
         user.setEmail(email.toLowerCase());
         user.setPassword(PasswordHasher.hash(password));
         user.setRole(User.ROLE_USER);
-        return userRepository.save(user);
+        User saved = userRepository.save(user);
+        welcomeEmailService.sendWelcome(saved); // in the background
+        return saved;
     }
 
     // Step 1 of "forgot password": email a 6-digit code valid for 15 minutes.

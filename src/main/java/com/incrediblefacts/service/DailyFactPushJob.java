@@ -69,7 +69,12 @@ public class DailyFactPushJob {
     }
 
     Optional<DailyFact> latestLiveFact() {
-        return dailyFacts.findAllByOrderByDateDescIdDesc().stream()
+        return pickLatestLive(dailyFacts.findAllByOrderByDateDescIdDesc());
+    }
+
+    // Newest published daily fact dated today or earlier (list is newest first).
+    public static Optional<DailyFact> pickLatestLive(java.util.List<DailyFact> newestFirst) {
+        return newestFirst.stream()
                 .filter(f -> f.getText() != null && !f.getText().isBlank())
                 .filter(f -> Publishing.isLive(f.getStatus(), f.getPublishAt()))
                 .filter(f -> f.getDate() == null || !f.getDate().isAfter(LocalDateTime.now().toLocalDate()))
