@@ -11,7 +11,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-@CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/api/images")
 public class UploadedImageController {

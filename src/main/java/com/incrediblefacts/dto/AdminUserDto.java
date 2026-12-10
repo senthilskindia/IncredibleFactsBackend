@@ -12,6 +12,7 @@ public class AdminUserDto {
     private final String email;
     private final LocalDateTime createdAt;
     private final LocalDateTime lastLoginAt;
+    private final String role;
 
     public AdminUserDto(User user) {
         this.id = user.getId();
@@ -19,6 +20,7 @@ public class AdminUserDto {
         this.email = user.getEmail();
         this.createdAt = user.getCreatedAt();
         this.lastLoginAt = user.getLastLoginAt();
+        this.role = user.getRole() == null ? User.ROLE_USER : user.getRole();
     }
 
     public Long getId() { return id; }
@@ -26,4 +28,5 @@ public class AdminUserDto {
     public String getEmail() { return email; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getLastLoginAt() { return lastLoginAt; }
+    public String getRole() { return role; }
 }

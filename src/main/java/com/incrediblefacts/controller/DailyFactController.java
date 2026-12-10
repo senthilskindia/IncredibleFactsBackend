@@ -13,7 +13,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/daily-facts")
-@CrossOrigin(origins = "*")
 public class DailyFactController {
 
     @Autowired

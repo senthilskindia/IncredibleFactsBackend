@@ -1,4 +1,5 @@
 package com.incrediblefacts.service;
+import com.incrediblefacts.repository.FactLikeRepository;
 import com.incrediblefacts.repository.FactRepository;
 
 import com.incrediblefacts.entity.Fact;
@@ -22,6 +23,9 @@ public class FactService {
 
     @Autowired
     private ImageStorageService imageStorageService;
+
+    @Autowired
+    private FactLikeRepository likeRepository;
 
     public List<Fact> getFactsByTopic(String topic) {
         return factRepository.findByTopicIgnoreCase(topic);
@@ -108,6 +112,7 @@ public class FactService {
 
     public void deleteFact(Long id) {
         factRepository.findById(id).ifPresent(fact -> imageStorageService.deleteByUrl(fact.getImageUrl()));
+        likeRepository.deleteByFactId(id);
         factRepository.deleteById(id);
     }
 }

@@ -7,7 +7,7 @@ import java.util.List;
 
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);
-    List<User> findByEmail(String email);  // ✅ now returning a list
+    List<User> findByEmail(String email);
 
     Optional<User> findFirstByUsernameIgnoreCase(String username);
     Optional<User> findFirstByEmailIgnoreCase(String email);
