@@ -45,6 +45,7 @@ public class AuthController {
         u.put("phone", user.getPhone());
         u.put("location", user.getLocation());
         u.put("bio", user.getBio());
+        u.put("dateOfBirth", user.getDateOfBirth());
         u.put("profileImage", user.getProfileImageUrl());
         u.put("role", user.getRole() == null ? User.ROLE_USER : user.getRole());
         u.put("status", user.getStatus() == null ? User.STATUS_ACTIVE : user.getStatus());

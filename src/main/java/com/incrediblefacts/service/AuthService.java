@@ -219,6 +219,7 @@ public class AuthService {
         String location = clean(body.get("location"));
         String bio = clean(body.get("bio"));
         String image = clean(body.get("profileImage"));
+        String dateOfBirth = clean(body.get("dateOfBirth"));
 
         Validator v = new Validator();
         if (fullName != null) v.required("name", fullName, "Name").maxLength("name", fullName, 80, "Name");
@@ -228,6 +229,8 @@ public class AuthService {
         if (location != null) v.maxLength("location", location, 80, "Location");
         if (bio != null) v.maxLength("bio", bio, 500, "Bio");
         if (image != null) v.maxLength("profileImage", image, 1000, "Profile image");
+        if (dateOfBirth != null) v.check(dateOfBirth.isEmpty() || isValidBirthDate(dateOfBirth), "dateOfBirth",
+                "Please enter your date of birth as DD/MM/YYYY.");
         v.throwIfInvalid();
 
         if (email != null && !email.equalsIgnoreCase(user.getEmail())) {
@@ -242,8 +245,24 @@ public class AuthService {
         if (phone != null) user.setPhone(phone.isEmpty() ? null : phone);
         if (location != null) user.setLocation(location.isEmpty() ? null : location);
         if (bio != null) user.setBio(bio.isEmpty() ? null : bio);
+        if (dateOfBirth != null) user.setDateOfBirth(dateOfBirth.isEmpty() ? null : dateOfBirth);
         if (body.containsKey("profileImage")) user.setProfileImageUrl(image == null || image.isEmpty() ? null : image);
         return userRepository.save(user);
+    }
+
+    // DD/MM/YYYY, a real date, not in the future and not before 1900.
+    static boolean isValidBirthDate(String value) {
+        if (value == null || !value.matches("\\d{2}/\\d{2}/\\d{4}")) {
+            return false;
+        }
+        try {
+            java.time.LocalDate date = java.time.LocalDate.parse(value,
+                    java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu")
+                            .withResolverStyle(java.time.format.ResolverStyle.STRICT));
+            return !date.isAfter(java.time.LocalDate.now()) && date.getYear() >= 1900;
+        } catch (java.time.format.DateTimeParseException e) {
+            return false;
+        }
     }
 
     public void deleteUser(Long userId) {

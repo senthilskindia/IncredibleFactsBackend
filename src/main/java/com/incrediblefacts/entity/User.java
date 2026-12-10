@@ -48,6 +48,10 @@ public class User {
     @Column(columnDefinition = "TEXT")
     private String bio;
 
+    // Stored as DD/MM/YYYY, as entered in the app.
+    @Column(name = "date_of_birth", length = 10)
+    private String dateOfBirth;
+
     private String profileImageUrl;
 
     // Password reset: hash of the 6-digit code, its expiry and failed tries.
@@ -117,6 +121,8 @@ public class User {
 
     public String getBio() { return bio; }
     public void setBio(String bio) { this.bio = bio; }
+    public String getDateOfBirth() { return dateOfBirth; }
+    public void setDateOfBirth(String dateOfBirth) { this.dateOfBirth = dateOfBirth; }
 
     public String getProfileImageUrl() { return profileImageUrl; }
     public void setProfileImageUrl(String profileImageUrl) { this.profileImageUrl = profileImageUrl; }

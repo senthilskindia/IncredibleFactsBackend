@@ -34,6 +34,8 @@ import java.util.Map;
 public class FcmService {
 
     public static final String TOPIC_ALL_USERS = "all-users";
+    // Devices that turned on "Fact of the day" (Android; iOS schedules it on the phone).
+    public static final String TOPIC_DAILY_FACT = "daily-fact";
     private static final String SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
     private static final String TOKEN_URL = "https://oauth2.googleapis.com/token";
 
