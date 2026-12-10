@@ -2,6 +2,7 @@ package com.incrediblefacts.service;
 
 import com.incrediblefacts.entity.User;
 import com.incrediblefacts.exception.ApiException;
+import com.incrediblefacts.repository.FactBookmarkRepository;
 import com.incrediblefacts.repository.FactLikeRepository;
 import com.incrediblefacts.repository.UserRepository;
 import com.incrediblefacts.security.AttemptLimiter;
@@ -36,6 +37,9 @@ public class AuthService {
 
     @Autowired
     private FactLikeRepository likeRepository;
+
+    @Autowired
+    private FactBookmarkRepository bookmarkRepository;
 
     private static String clean(String value) {
         return value == null ? null : value.trim();
@@ -80,6 +84,11 @@ public class AuthService {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_PASSWORD",
                     "Incorrect password. Please try again.",
                     Map.of("password", "Incorrect password."));
+        }
+
+        if (user.isSuspended()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_SUSPENDED",
+                    "Your account has been suspended. Please contact support.");
         }
 
         attemptLimiter.loginSucceeded(identifier, clientAddress);
@@ -200,9 +209,47 @@ public class AuthService {
         userRepository.save(user);
     }
 
+    // Updates the profile fields from the app's Personal Information screen.
+    // Fields left out of the request (null) keep their current value.
+    public User updateProfile(Long userId, Map<String, String> body) {
+        User user = getById(userId);
+        String fullName = clean(body.get("name") != null ? body.get("name") : body.get("fullName"));
+        String email = clean(body.get("email"));
+        String phone = clean(body.get("phone"));
+        String location = clean(body.get("location"));
+        String bio = clean(body.get("bio"));
+        String image = clean(body.get("profileImage"));
+
+        Validator v = new Validator();
+        if (fullName != null) v.required("name", fullName, "Name").maxLength("name", fullName, 80, "Name");
+        if (email != null) v.required("email", email, "Email").email("email", email).maxLength("email", email, 120, "Email");
+        if (phone != null) v.maxLength("phone", phone, 30, "Phone")
+                .check(phone.isEmpty() || phone.matches("[0-9+()\\-\\s]{6,30}"), "phone", "Please enter a valid phone number.");
+        if (location != null) v.maxLength("location", location, 80, "Location");
+        if (bio != null) v.maxLength("bio", bio, 500, "Bio");
+        if (image != null) v.maxLength("profileImage", image, 1000, "Profile image");
+        v.throwIfInvalid();
+
+        if (email != null && !email.equalsIgnoreCase(user.getEmail())) {
+            if (userRepository.existsByEmailIgnoreCase(email)) {
+                throw new ApiException(HttpStatus.CONFLICT, "EMAIL_TAKEN",
+                        "An account with this email already exists.",
+                        Map.of("email", "This email is already registered."));
+            }
+            user.setEmail(email.toLowerCase());
+        }
+        if (fullName != null) user.setFullName(fullName);
+        if (phone != null) user.setPhone(phone.isEmpty() ? null : phone);
+        if (location != null) user.setLocation(location.isEmpty() ? null : location);
+        if (bio != null) user.setBio(bio.isEmpty() ? null : bio);
+        if (body.containsKey("profileImage")) user.setProfileImageUrl(image == null || image.isEmpty() ? null : image);
+        return userRepository.save(user);
+    }
+
     public void deleteUser(Long userId) {
         User user = getById(userId);
         likeRepository.deleteByUserId(user.getId());
+        bookmarkRepository.deleteByUserId(user.getId());
         userRepository.delete(user);
     }
 

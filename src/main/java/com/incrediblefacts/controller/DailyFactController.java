@@ -2,8 +2,11 @@ package com.incrediblefacts.controller;
 
 import com.incrediblefacts.entity.DailyFact;
 import com.incrediblefacts.exception.ApiException;
+import com.incrediblefacts.publishing.Publishing;
 import com.incrediblefacts.repository.DailyFactRepository;
+import com.incrediblefacts.service.AuditService;
 import com.incrediblefacts.validation.Validator;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -11,12 +14,21 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+// Daily facts ("Today's Facts" in the app). The app gets the newest live
+// facts; admins see drafts and scheduled facts too.
 @RestController
 @RequestMapping("/api/daily-facts")
 public class DailyFactController {
 
     @Autowired
     private DailyFactRepository repository;
+
+    @Autowired
+    private AuditService auditService;
+
+    public static boolean isLive(DailyFact fact) {
+        return Publishing.isLive(fact.getStatus(), fact.getPublishAt());
+    }
 
     private static void validate(DailyFact fact) {
         if (fact == null) {
@@ -33,38 +45,66 @@ public class DailyFactController {
         return Validator.isBlank(value) ? null : value.trim();
     }
 
+    private static ApiException notFound() {
+        return ApiException.notFound("FACT_NOT_FOUND", "This daily fact no longer exists.");
+    }
+
     @GetMapping
-    public List<DailyFact> getAllFacts(@RequestParam(defaultValue = "4") int limit) {
-        if (limit < 1 || limit > 100) {
-            throw ApiException.badRequest("INVALID_PARAMETER", "limit must be between 1 and 100.");
+    public List<DailyFact> getAllFacts(@RequestParam(defaultValue = "4") int limit, HttpServletRequest request) {
+        if (limit < 1 || limit > 500) {
+            throw ApiException.badRequest("INVALID_PARAMETER", "limit must be between 1 and 500.");
         }
-        return repository.findTopN(limit);
+        boolean admin = Publishing.isAdmin(request);
+        return repository.findAllByOrderByDateDescIdDesc().stream()
+                .filter(f -> admin || isLive(f))
+                .limit(limit)
+                .toList();
+    }
+
+    @GetMapping("/{id}")
+    public DailyFact getFact(@PathVariable Long id, HttpServletRequest request) {
+        DailyFact fact = repository.findById(id).orElseThrow(DailyFactController::notFound);
+        if (!Publishing.isAdmin(request) && !isLive(fact)) {
+            throw notFound();
+        }
+        return fact;
     }
 
     @PostMapping
-    public ResponseEntity<DailyFact> createFact(@RequestBody(required = false) DailyFact fact) {
+    public ResponseEntity<DailyFact> createFact(@RequestBody(required = false) DailyFact fact,
+                                                HttpServletRequest request) {
         validate(fact);
+        fact.setId(null);
         fact.setText(fact.getText().trim());
         fact.setDescription(trimOrNull(fact.getDescription()));
-        return ResponseEntity.status(HttpStatus.CREATED).body(repository.save(fact));
+        fact.setStatus(Publishing.normalize(fact.getStatus()));
+        DailyFact saved = repository.save(fact);
+        auditService.record(request, "CREATE", "DAILY_FACT", saved.getId(),
+                "Added daily fact " + AuditService.quote(saved.getText()) + " (" + saved.getStatus().toLowerCase() + ")");
+        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
     @PutMapping("/{id}")
-    public DailyFact updateFact(@PathVariable Long id, @RequestBody(required = false) DailyFact updated) {
+    public DailyFact updateFact(@PathVariable Long id, @RequestBody(required = false) DailyFact updated,
+                                HttpServletRequest request) {
         validate(updated);
-        DailyFact fact = repository.findById(id).orElseThrow(() ->
-                ApiException.notFound("FACT_NOT_FOUND", "This daily fact no longer exists."));
+        DailyFact fact = repository.findById(id).orElseThrow(DailyFactController::notFound);
         fact.setText(updated.getText().trim());
         fact.setDescription(trimOrNull(updated.getDescription()));
-        return repository.save(fact);
+        if (updated.getStatus() != null) {
+            fact.setStatus(Publishing.normalize(updated.getStatus()));
+        }
+        fact.setPublishAt(updated.getPublishAt());
+        DailyFact saved = repository.save(fact);
+        auditService.record(request, "UPDATE", "DAILY_FACT", id, "Edited daily fact " + AuditService.quote(saved.getText()));
+        return saved;
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteFact(@PathVariable Long id) {
-        if (!repository.existsById(id)) {
-            throw ApiException.notFound("FACT_NOT_FOUND", "This daily fact no longer exists.");
-        }
+    public ResponseEntity<Void> deleteFact(@PathVariable Long id, HttpServletRequest request) {
+        DailyFact fact = repository.findById(id).orElseThrow(DailyFactController::notFound);
         repository.deleteById(id);
+        auditService.record(request, "DELETE", "DAILY_FACT", id, "Deleted daily fact " + AuditService.quote(fact.getText()));
         return ResponseEntity.noContent().build();
     }
 }

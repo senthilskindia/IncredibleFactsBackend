@@ -3,6 +3,7 @@ package com.incrediblefacts.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.incrediblefacts.security.AuthFilter;
 import com.incrediblefacts.security.JwtService;
+import com.incrediblefacts.security.UserStatusCache;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -41,8 +42,10 @@ public class WebSecurityConfig {
     }
 
     @Bean
-    public FilterRegistrationBean<AuthFilter> authFilter(JwtService jwtService, ObjectMapper objectMapper) {
-        FilterRegistrationBean<AuthFilter> bean = new FilterRegistrationBean<>(new AuthFilter(jwtService, objectMapper));
+    public FilterRegistrationBean<AuthFilter> authFilter(JwtService jwtService, ObjectMapper objectMapper,
+                                                         UserStatusCache userStatusCache) {
+        FilterRegistrationBean<AuthFilter> bean = new FilterRegistrationBean<>(
+                new AuthFilter(jwtService, objectMapper, userStatusCache));
         bean.addUrlPatterns("/api/*");
         bean.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
         return bean;

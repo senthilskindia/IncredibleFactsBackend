@@ -17,19 +17,22 @@ import java.util.regex.Pattern;
 // Checks the "Authorization: Bearer <token>" header and decides who may call
 // each endpoint:
 //   public      – sign in/up, password reset, reading facts and images, health
-//   signed in   – change password, delete own account, likes, /api/me/**
+//   signed in   – change password, delete own account, likes, saves,
+//                 feedback, /api/me/**
 //   admin       – /api/admin/** and anything that changes facts or images
 // Registered in WebSecurityConfig (not as a @Component, to avoid running twice).
 public class AuthFilter extends OncePerRequestFilter {
 
-    private static final Pattern LIKE_PATH = Pattern.compile("^/api/facts/\\d+/like/?$");
+    private static final Pattern LIKE_PATH = Pattern.compile("^/api/facts/\\d+/(like|save)/?$");
 
     private final JwtService jwtService;
     private final ObjectMapper objectMapper;
+    private final UserStatusCache userStatusCache;
 
-    public AuthFilter(JwtService jwtService, ObjectMapper objectMapper) {
+    public AuthFilter(JwtService jwtService, ObjectMapper objectMapper, UserStatusCache userStatusCache) {
         this.jwtService = jwtService;
         this.objectMapper = objectMapper;
+        this.userStatusCache = userStatusCache;
     }
 
     enum Access { PUBLIC, USER, ADMIN }
@@ -49,12 +52,14 @@ public class AuthFilter extends OncePerRequestFilter {
         if (LIKE_PATH.matcher(path).matches()
                 || path.startsWith("/api/me")
                 || path.equals("/api/auth/change-password")
-                || path.equals("/api/auth/delete")) {
+                || path.equals("/api/auth/delete")
+                || (path.equals("/api/feedback") && !read)) {
             return Access.USER;
         }
         boolean content = path.startsWith("/api/facts")
                 || path.startsWith("/api/daily-facts")
-                || path.startsWith("/api/images");
+                || path.startsWith("/api/images")
+                || path.startsWith("/api/weekly-facts");
         if (content && !read) {
             return Access.ADMIN;
         }
@@ -84,6 +89,11 @@ public class AuthFilter extends OncePerRequestFilter {
 
         if (access != Access.PUBLIC && user == null) {
             write(response, HttpStatus.UNAUTHORIZED, "AUTH_REQUIRED", "Please sign in to continue.");
+            return;
+        }
+        if (access != Access.PUBLIC && userStatusCache != null && userStatusCache.isSuspended(user.id())) {
+            write(response, HttpStatus.FORBIDDEN, "ACCOUNT_SUSPENDED",
+                    "Your account has been suspended. Please contact support.");
             return;
         }
         if (access == Access.ADMIN && !user.isAdmin()) {

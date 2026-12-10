@@ -10,6 +10,8 @@ public class User {
 
     public static final String ROLE_USER = "USER";
     public static final String ROLE_ADMIN = "ADMIN";
+    public static final String STATUS_ACTIVE = "ACTIVE";
+    public static final String STATUS_SUSPENDED = "SUSPENDED";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,6 +37,19 @@ public class User {
     // Updated on every successful sign-in.
     private LocalDateTime lastLoginAt;
 
+    // ACTIVE or SUSPENDED (empty on older rows = ACTIVE).
+    private String status;
+
+    // Profile details from the app's Personal Information screen.
+    private String fullName;
+    private String phone;
+    private String location;
+
+    @Column(columnDefinition = "TEXT")
+    private String bio;
+
+    private String profileImageUrl;
+
     // Password reset: hash of the 6-digit code, its expiry and failed tries.
     private String resetCodeHash;
     private LocalDateTime resetCodeExpiresAt;
@@ -52,6 +67,10 @@ public class User {
 
     public boolean isAdmin() {
         return ROLE_ADMIN.equals(role);
+    }
+
+    public boolean isSuspended() {
+        return STATUS_SUSPENDED.equals(status);
     }
 
     public Long getId() { return id; }
@@ -83,4 +102,22 @@ public class User {
 
     public Integer getResetCodeAttempts() { return resetCodeAttempts; }
     public void setResetCodeAttempts(Integer resetCodeAttempts) { this.resetCodeAttempts = resetCodeAttempts; }
+
+    public String getStatus() { return status == null ? STATUS_ACTIVE : status; }
+    public void setStatus(String status) { this.status = status; }
+
+    public String getFullName() { return fullName; }
+    public void setFullName(String fullName) { this.fullName = fullName; }
+
+    public String getPhone() { return phone; }
+    public void setPhone(String phone) { this.phone = phone; }
+
+    public String getLocation() { return location; }
+    public void setLocation(String location) { this.location = location; }
+
+    public String getBio() { return bio; }
+    public void setBio(String bio) { this.bio = bio; }
+
+    public String getProfileImageUrl() { return profileImageUrl; }
+    public void setProfileImageUrl(String profileImageUrl) { this.profileImageUrl = profileImageUrl; }
 }

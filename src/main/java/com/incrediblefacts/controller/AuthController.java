@@ -40,8 +40,14 @@ public class AuthController {
         u.put("id", user.getId());
         u.put("username", user.getUsername());
         u.put("email", user.getEmail());
-        u.put("name", user.getUsername());
+        u.put("name", user.getFullName() == null || user.getFullName().isBlank() ? user.getUsername() : user.getFullName());
+        u.put("fullName", user.getFullName());
+        u.put("phone", user.getPhone());
+        u.put("location", user.getLocation());
+        u.put("bio", user.getBio());
+        u.put("profileImage", user.getProfileImageUrl());
         u.put("role", user.getRole() == null ? User.ROLE_USER : user.getRole());
+        u.put("status", user.getStatus() == null ? User.STATUS_ACTIVE : user.getStatus());
         return u;
     }
 

@@ -1,4 +1,6 @@
 package com.incrediblefacts.service;
+import com.incrediblefacts.publishing.Publishing;
+import com.incrediblefacts.repository.FactBookmarkRepository;
 import com.incrediblefacts.repository.FactLikeRepository;
 import com.incrediblefacts.repository.FactRepository;
 
@@ -26,6 +28,13 @@ public class FactService {
 
     @Autowired
     private FactLikeRepository likeRepository;
+
+    @Autowired
+    private FactBookmarkRepository bookmarkRepository;
+
+    public static boolean isLive(Fact fact) {
+        return Publishing.isLive(fact.getStatus(), fact.getPublishAt());
+    }
 
     public List<Fact> getFactsByTopic(String topic) {
         return factRepository.findByTopicIgnoreCase(topic);
@@ -68,6 +77,7 @@ public class FactService {
         fact.setTitle(fact.getTitle().trim());
         fact.setContent(fact.getContent().trim());
         fact.setImageUrl(null); // images are added with POST /api/facts/{id}/image
+        fact.setStatus(Publishing.normalize(fact.getStatus()));
         if (fact.getDate() == null) {
             fact.setDate(LocalDate.now());
         }
@@ -81,6 +91,9 @@ public class FactService {
             if (updated.getTopic() != null) fact.setTopic(updated.getTopic());
             if (updated.getTitle() != null) fact.setTitle(updated.getTitle().trim());
             if (updated.getContent() != null) fact.setContent(updated.getContent().trim());
+            if (updated.getStatus() != null) fact.setStatus(Publishing.normalize(updated.getStatus()));
+            // The admin portal always sends the schedule; empty = publish immediately.
+            fact.setPublishAt(updated.getPublishAt());
             return factRepository.save(fact);
         });
     }
@@ -113,6 +126,19 @@ public class FactService {
     public void deleteFact(Long id) {
         factRepository.findById(id).ifPresent(fact -> imageStorageService.deleteByUrl(fact.getImageUrl()));
         likeRepository.deleteByFactId(id);
+        bookmarkRepository.deleteByFactId(id);
         factRepository.deleteById(id);
+    }
+
+    // Bulk publish / unpublish. Returns how many facts were changed.
+    public int setStatus(List<Long> ids, String status) {
+        String s = Publishing.normalize(status);
+        int changed = 0;
+        for (Fact fact : factRepository.findAllById(ids)) {
+            fact.setStatus(s);
+            factRepository.save(fact);
+            changed++;
+        }
+        return changed;
     }
 }
