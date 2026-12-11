@@ -1,0 +1,8 @@
+# Caddy gets and renews a free Let's Encrypt certificate for this address automatically.
+{$API_DOMAIN} {
+	encode gzip
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy backend:8080
+}
