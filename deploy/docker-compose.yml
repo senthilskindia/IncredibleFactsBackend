@@ -1,0 +1,56 @@
+# Incredible Facts backend: MySQL + Spring Boot + Caddy (free automatic https).
+# Run from this folder:  docker compose up -d --build
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: incredible_facts
+      MYSQL_USER: facts
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+      TZ: ${APP_TIME_ZONE:-Asia/Kolkata}
+    command: ["--max_allowed_packet=32M", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    # No ports published: MySQL is reachable only by the backend, never from the internet.
+
+  backend:
+    build: ..
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      APP_TIME_ZONE: ${APP_TIME_ZONE:-Asia/Kolkata}
+      DB_URL: jdbc:mysql://mysql:3306/incredible_facts?useSSL=false&allowPublicKeyRetrieval=true
+      DB_USERNAME: facts
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - ./config:/app/config:ro
+    mem_limit: 2g
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  mysql-data:
+  caddy-data:
+  caddy-config:
