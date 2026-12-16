@@ -1,4 +1,4 @@
-# Deploying the backend to an Oracle Cloud "Always Free" server
+# Deploying the backend to a cloud server (AWS or Oracle Cloud)
 
 Three containers run on one server:
 
@@ -11,7 +11,30 @@ Three containers run on one server:
 The public address is `https://api.<ip-with-dashes>.sslip.io` — sslip.io turns any IP written
 with dashes into a working hostname, so no domain purchase is needed.
 
-## 1. Create the server (Oracle Cloud console)
+## 1a. Create the server on AWS (free plan, up to 6 months)
+
+1. Sign up at aws.amazon.com/free and choose the **Free plan**. In India you can verify
+   with Aadhaar (DigiLocker) instead of a card.
+2. Top-right region selector: **Asia Pacific (Mumbai) ap-south-1**.
+3. **Billing → Budgets → Create budget → Zero spend / Monthly cost budget** (e.g. $5) so
+   you are emailed about any spend.
+4. **EC2 → Instances → Launch instances**:
+   - Name: `incredible-facts`
+   - Image: **Ubuntu Server 24.04 LTS**, architecture **64-bit (Arm)**
+   - Instance type: **t4g.small** (2 vCPU, 2 GB, Free tier eligible)
+   - Key pair: **Create new key pair** → name `incredible-facts`, type ED25519, format `.pem`.
+     It downloads `incredible-facts.pem`; on your Mac run
+     `mkdir -p ~/.ssh && mv ~/Downloads/incredible-facts.pem ~/.ssh/ && chmod 400 ~/.ssh/incredible-facts.pem`
+   - Network settings → Edit: allow **SSH from My IP**, **HTTP from anywhere**, **HTTPS from anywhere**
+   - Storage: **20 GiB gp3**
+   - Advanced details → **Credit specification: Standard** (avoids extra CPU charges)
+5. **EC2 → Elastic IPs → Allocate** → **Associate** it with the instance, so the address
+   never changes when the server restarts.
+6. Log in: `ssh -i ~/.ssh/incredible-facts.pem ubuntu@<ELASTIC_IP>`
+
+Your API address: `api.<ip-with-dashes>.sslip.io` (e.g. `13.201.5.9` → `api.13-201-5-9.sslip.io`).
+
+## 1b. Or: create the server on Oracle Cloud (Always Free; needs a credit card)
 
 1. Sign up at oracle.com/cloud/free. A card is needed for identity verification only.
    Pick a **home region** close to your users (e.g. India South – Hyderabad or India West – Mumbai).
@@ -35,12 +58,17 @@ with dashes into a working hostname, so no domain purchase is needed.
 ## 2. Prepare the server (one time)
 
 ```bash
-ssh ubuntu@<PUBLIC_IP>
+ssh -i ~/.ssh/incredible-facts.pem ubuntu@<PUBLIC_IP>   # Oracle: ssh ubuntu@<PUBLIC_IP>
 
-# Ubuntu images on Oracle block ports 80/443 inside the server too - open them:
+# Oracle only (skip on AWS): Oracle's Ubuntu images also block ports 80/443 inside the server
 sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
 sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
 sudo netfilter-persistent save
+
+# Small servers (2 GB, e.g. AWS t4g.small): add 2 GB of swap so the first build has room
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 
 # Docker
 curl -fsSL https://get.docker.com | sudo sh
@@ -53,7 +81,7 @@ exit          # log out and back in so the docker group applies
 The repo is private, so use a GitHub token (classic, `repo` scope) as the password when cloning:
 
 ```bash
-ssh ubuntu@<PUBLIC_IP>
+ssh -i ~/.ssh/incredible-facts.pem ubuntu@<PUBLIC_IP>   # Oracle: ssh ubuntu@<PUBLIC_IP>
 git clone https://github.com/senthilskindia/IncredibleFactsBackend.git
 cd IncredibleFactsBackend && git checkout main      # or feature/app-improvements
 ```

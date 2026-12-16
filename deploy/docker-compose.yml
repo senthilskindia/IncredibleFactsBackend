@@ -10,7 +10,10 @@ services:
       MYSQL_USER: facts
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
       TZ: ${APP_TIME_ZONE:-Asia/Kolkata}
-    command: ["--max_allowed_packet=32M", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    # Sized for a small (2 GB) server; raise innodb-buffer-pool-size on bigger ones.
+    command: ["--max_allowed_packet=32M", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci",
+              "--innodb-buffer-pool-size=256M", "--performance-schema=OFF", "--max-connections=50"]
+    mem_limit: 640m
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
@@ -33,11 +36,13 @@ services:
       DB_PASSWORD: ${MYSQL_PASSWORD}
     volumes:
       - ./config:/app/config:ro
-    mem_limit: 2g
+    # Java uses up to 75% of this (about 770 MB). Fine for this app on a 2 GB server.
+    mem_limit: 1g
 
   caddy:
     image: caddy:2
     restart: unless-stopped
+    mem_limit: 128m
     depends_on:
       - backend
     ports:
