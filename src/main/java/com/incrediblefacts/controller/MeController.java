@@ -22,7 +22,8 @@ public class MeController {
         return AuthController.publicUser(authService.getById(me.id()));
     }
 
-    // Body: {"name", "email", "phone", "location", "bio", "profileImage"} (all optional)
+    // Body: {"name", "email", "phone", "dateOfBirth", "location", "bio"} (all optional).
+    // The photo has its own endpoints: POST/DELETE /api/me/photo.
     @PutMapping("/api/me")
     public Map<String, Object> updateProfile(@RequestBody(required = false) Map<String, String> body,
                                              HttpServletRequest request) {

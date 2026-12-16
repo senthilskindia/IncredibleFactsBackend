@@ -3,8 +3,6 @@ package com.incrediblefacts.controller;
 import com.incrediblefacts.dto.AdminUserDto;
 import com.incrediblefacts.entity.User;
 import com.incrediblefacts.exception.ApiException;
-import com.incrediblefacts.repository.FactBookmarkRepository;
-import com.incrediblefacts.repository.FactLikeRepository;
 import com.incrediblefacts.repository.UserRepository;
 import com.incrediblefacts.security.CurrentUser;
 import com.incrediblefacts.security.UserStatusCache;
@@ -26,18 +24,6 @@ public class AdminUserController {
 
     @Autowired
     private UserRepository userRepository;
-
-    @Autowired
-    private FactLikeRepository likeRepository;
-
-    @Autowired
-    private FactBookmarkRepository bookmarkRepository;
-
-    @Autowired
-    private com.incrediblefacts.repository.DailyFactLikeRepository dailyLikeRepository;
-
-    @Autowired
-    private com.incrediblefacts.repository.DailyFactBookmarkRepository dailyBookmarkRepository;
 
     @Autowired
     private AuthService authService;
@@ -105,14 +91,12 @@ public class AdminUserController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteUser(@PathVariable Long id, HttpServletRequest request) {
         notSelf(id, request, "delete");
-        User user = find(id);
-        likeRepository.deleteByUserId(id);
-        bookmarkRepository.deleteByUserId(id);
-        dailyLikeRepository.deleteByUserId(id);
-        dailyBookmarkRepository.deleteByUserId(id);
-        userRepository.deleteById(id);
+        find(id);
+        // Same clean-up as a user deleting their own account (likes, saves,
+        // feedback made anonymous). The audit entry keeps no personal details.
+        authService.deleteUser(id);
         userStatusCache.invalidate(id);
-        auditService.record(request, "DELETE", "USER", id, "Deleted user " + user.getUsername() + " (" + user.getEmail() + ")");
+        auditService.record(request, "DELETE", "USER", id, "Deleted user #" + id);
         return ResponseEntity.noContent().build();
     }
 }

@@ -59,6 +59,7 @@ public class AuthFilter extends OncePerRequestFilter {
         boolean content = path.startsWith("/api/facts")
                 || path.startsWith("/api/daily-facts")
                 || path.startsWith("/api/images")
+                || path.startsWith("/api/photos")
                 || path.startsWith("/api/weekly-facts");
         if (content && !read) {
             return Access.ADMIN;

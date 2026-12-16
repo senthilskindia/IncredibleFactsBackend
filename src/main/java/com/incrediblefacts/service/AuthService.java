@@ -50,6 +50,12 @@ public class AuthService {
     @Autowired
     private com.incrediblefacts.repository.DailyFactBookmarkRepository dailyBookmarkRepository;
 
+    @Autowired
+    private com.incrediblefacts.repository.FeedbackRepository feedbackRepository;
+
+    @Autowired
+    private com.incrediblefacts.repository.ProfilePhotoRepository profilePhotoRepository;
+
     private static String clean(String value) {
         return value == null ? null : value.trim();
     }
@@ -229,7 +235,6 @@ public class AuthService {
         String phone = clean(body.get("phone"));
         String location = clean(body.get("location"));
         String bio = clean(body.get("bio"));
-        String image = clean(body.get("profileImage"));
         String dateOfBirth = clean(body.get("dateOfBirth"));
 
         Validator v = new Validator();
@@ -239,7 +244,6 @@ public class AuthService {
                 .check(phone.isEmpty() || phone.matches("[0-9+()\\-\\s]{6,30}"), "phone", "Please enter a valid phone number.");
         if (location != null) v.maxLength("location", location, 80, "Location");
         if (bio != null) v.maxLength("bio", bio, 500, "Bio");
-        if (image != null) v.maxLength("profileImage", image, 1000, "Profile image");
         if (dateOfBirth != null) v.check(dateOfBirth.isEmpty() || isValidBirthDate(dateOfBirth), "dateOfBirth",
                 "Please enter your date of birth as DD/MM/YYYY.");
         v.throwIfInvalid();
@@ -257,7 +261,7 @@ public class AuthService {
         if (location != null) user.setLocation(location.isEmpty() ? null : location);
         if (bio != null) user.setBio(bio.isEmpty() ? null : bio);
         if (dateOfBirth != null) user.setDateOfBirth(dateOfBirth.isEmpty() ? null : dateOfBirth);
-        if (body.containsKey("profileImage")) user.setProfileImageUrl(image == null || image.isEmpty() ? null : image);
+        // The profile photo is changed only through POST/DELETE /api/me/photo.
         return userRepository.save(user);
     }
 
@@ -282,6 +286,8 @@ public class AuthService {
         bookmarkRepository.deleteByUserId(user.getId());
         dailyLikeRepository.deleteByUserId(user.getId());
         dailyBookmarkRepository.deleteByUserId(user.getId());
+        feedbackRepository.anonymizeByUserId(user.getId());
+        profilePhotoRepository.deleteByUserId(user.getId());
         userRepository.delete(user);
     }
 
