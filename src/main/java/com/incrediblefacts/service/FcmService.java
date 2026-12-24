@@ -3,6 +3,7 @@ package com.incrediblefacts.service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.incrediblefacts.exception.ApiException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,9 +27,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 // Sends push notifications with Firebase Cloud Messaging (HTTP v1), using
-// only the JDK. Needs the Firebase service-account key file
+// only the JDK. Needs the Firebase service-account key
 // (Firebase console → Project settings → Service accounts → Generate new
-// private key), saved at app.firebase.service-account-file.
+// private key), either saved as a file at app.firebase.service-account-file
+// or pasted whole into app.firebase.service-account-json (env
+// FIREBASE_SERVICE_ACCOUNT_JSON) on hosts without a file system for secrets.
 // The app subscribes every device to the "all-users" topic.
 @Service
 public class FcmService {
@@ -42,15 +45,26 @@ public class FcmService {
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private final String keyFile;
+    private final String keyJson;
 
     private String cachedToken;
     private long cachedTokenExpiry;
 
-    public FcmService(@Value("${app.firebase.service-account-file:config/firebase-service-account.json}") String keyFile) {
+    @Autowired
+    public FcmService(@Value("${app.firebase.service-account-file:config/firebase-service-account.json}") String keyFile,
+                      @Value("${app.firebase.service-account-json:}") String keyJson) {
         this.keyFile = keyFile;
+        this.keyJson = keyJson == null ? "" : keyJson.trim();
+    }
+
+    public FcmService(String keyFile) {
+        this(keyFile, "");
     }
 
     public boolean isConfigured() {
+        if (!keyJson.isEmpty()) {
+            return true;
+        }
         return keyFile != null && !keyFile.isBlank() && Files.isRegularFile(Path.of(keyFile));
     }
 
@@ -102,7 +116,10 @@ public class FcmService {
     }
 
     private Map<String, Object> readAccount() throws Exception {
-        return mapper.readValue(Files.readAllBytes(Path.of(keyFile)), new TypeReference<Map<String, Object>>() {});
+        byte[] raw = !keyJson.isEmpty()
+                ? keyJson.getBytes(StandardCharsets.UTF_8)
+                : Files.readAllBytes(Path.of(keyFile));
+        return mapper.readValue(raw, new TypeReference<Map<String, Object>>() {});
     }
 
     // OAuth access token for FCM, from a JWT signed with the service account key.
