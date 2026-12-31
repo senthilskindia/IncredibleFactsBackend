@@ -19,6 +19,9 @@ public class DailyFact {
 
     private LocalDate date = LocalDate.now();
 
+    // Optional picture (/api/images/{id}), added with POST /api/daily-facts/{id}/image.
+    private String imageUrl;
+
 
     // DRAFT or PUBLISHED (empty on older rows = PUBLISHED) and an optional
     // date/time from which the app shows it. See Publishing.
@@ -56,4 +59,6 @@ public class DailyFact {
     public void setDescription(String description) { this.description = description; }
     public LocalDate getDate() { return date; }
     public void setDate(LocalDate date) { this.date = date; }
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
 }

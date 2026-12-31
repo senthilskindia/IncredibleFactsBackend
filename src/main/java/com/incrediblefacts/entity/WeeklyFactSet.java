@@ -27,6 +27,9 @@ public class WeeklyFactSet {
     @Column(name = "text", columnDefinition = "TEXT")
     private List<String> facts = new ArrayList<>();
 
+    // One optional picture for the whole set, added with POST /api/weekly-facts/{id}/image.
+    private String imageUrl;
+
     private String status;
     private LocalDateTime publishAt;
 
@@ -58,6 +61,8 @@ public class WeeklyFactSet {
     public void setWeekStart(LocalDate weekStart) { this.weekStart = weekStart; }
     public List<String> getFacts() { return facts; }
     public void setFacts(List<String> facts) { this.facts = facts == null ? new ArrayList<>() : new ArrayList<>(facts); }
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
     public String getStatus() { return status; } // null on older rows = published
     public void setStatus(String status) { this.status = status; }
     public LocalDateTime getPublishAt() { return publishAt; }

@@ -1,8 +1,10 @@
 package com.incrediblefacts.service;
 
 import com.incrediblefacts.entity.UploadedImage;
+import com.incrediblefacts.exception.ApiException;
 import com.incrediblefacts.repository.UploadedImageRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -47,6 +49,20 @@ public class ImageStorageService {
         image.setData(file.getBytes());
         UploadedImage saved = repository.save(image);
         return URL_PREFIX + saved.getId();
+    }
+
+    // store() for controllers: bad files become a 400 with a clear message,
+    // anything else a 500 "Image upload failed".
+    public String storeForApi(MultipartFile file) {
+        try {
+            return store(file);
+        } catch (InvalidImageException e) {
+            throw ApiException.badRequest("INVALID_IMAGE", e.getMessage());
+        } catch (IOException | RuntimeException e) {
+            e.printStackTrace();
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "IMAGE_UPLOAD_FAILED", "Image upload failed. Please try again.");
+        }
     }
 
     public Optional<UploadedImage> find(Long id) {
