@@ -5,12 +5,15 @@ import com.incrediblefacts.exception.ApiException;
 import com.incrediblefacts.publishing.Publishing;
 import com.incrediblefacts.repository.DailyFactRepository;
 import com.incrediblefacts.service.AuditService;
+import com.incrediblefacts.service.ImageStorageService;
 import com.incrediblefacts.validation.Validator;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -31,6 +34,9 @@ public class DailyFactController {
 
     @Autowired
     private com.incrediblefacts.repository.DailyFactBookmarkRepository bookmarkRepository;
+
+    @Autowired
+    private ImageStorageService imageStorageService;
 
     public static boolean isLive(DailyFact fact) {
         return Publishing.isLive(fact.getStatus(), fact.getPublishAt());
@@ -84,6 +90,7 @@ public class DailyFactController {
         fact.setText(fact.getText().trim());
         fact.setDescription(trimOrNull(fact.getDescription()));
         fact.setStatus(Publishing.normalize(fact.getStatus()));
+        fact.setImageUrl(null); // images are added with POST /api/daily-facts/{id}/image
         DailyFact saved = repository.save(fact);
         auditService.record(request, "CREATE", "DAILY_FACT", saved.getId(),
                 "Added daily fact " + AuditService.quote(saved.getText()) + " (" + saved.getStatus().toLowerCase() + ")");
@@ -112,7 +119,35 @@ public class DailyFactController {
         likeRepository.deleteByDailyFactId(id);
         bookmarkRepository.deleteByDailyFactId(id);
         repository.deleteById(id);
+        imageStorageService.deleteByUrl(fact.getImageUrl());
         auditService.record(request, "DELETE", "DAILY_FACT", id, "Deleted daily fact " + AuditService.quote(fact.getText()));
         return ResponseEntity.noContent().build();
+    }
+
+    // Upload or replace the fact's picture (multipart field "file"). The old picture is deleted.
+    @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public DailyFact uploadImage(@PathVariable Long id, @RequestParam("file") MultipartFile file,
+                                 HttpServletRequest request) {
+        DailyFact fact = repository.findById(id).orElseThrow(DailyFactController::notFound);
+        String newUrl = imageStorageService.storeForApi(file);
+        String oldUrl = fact.getImageUrl();
+        fact.setImageUrl(newUrl);
+        DailyFact saved = repository.save(fact);
+        imageStorageService.deleteByUrl(oldUrl);
+        auditService.record(request, "UPDATE", "DAILY_FACT", id,
+                "Changed the picture of daily fact " + AuditService.quote(saved.getText()));
+        return saved;
+    }
+
+    @DeleteMapping("/{id}/image")
+    public DailyFact removeImage(@PathVariable Long id, HttpServletRequest request) {
+        DailyFact fact = repository.findById(id).orElseThrow(DailyFactController::notFound);
+        String oldUrl = fact.getImageUrl();
+        fact.setImageUrl(null);
+        DailyFact saved = repository.save(fact);
+        imageStorageService.deleteByUrl(oldUrl);
+        auditService.record(request, "UPDATE", "DAILY_FACT", id,
+                "Removed the picture of daily fact " + AuditService.quote(saved.getText()));
+        return saved;
     }
 }

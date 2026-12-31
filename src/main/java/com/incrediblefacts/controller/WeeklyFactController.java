@@ -5,12 +5,15 @@ import com.incrediblefacts.exception.ApiException;
 import com.incrediblefacts.publishing.Publishing;
 import com.incrediblefacts.repository.WeeklyFactSetRepository;
 import com.incrediblefacts.service.AuditService;
+import com.incrediblefacts.service.ImageStorageService;
 import com.incrediblefacts.validation.Validator;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -32,6 +35,9 @@ public class WeeklyFactController {
 
     @Autowired
     private AuditService auditService;
+
+    @Autowired
+    private ImageStorageService imageStorageService;
 
     public static boolean isLive(WeeklyFactSet set) {
         return Publishing.isLive(set.getStatus(), set.getPublishAt());
@@ -126,12 +132,36 @@ public class WeeklyFactController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id, HttpServletRequest request) {
-        if (!repository.existsById(id)) {
-            throw notFound();
-        }
+        WeeklyFactSet set = repository.findById(id).orElseThrow(WeeklyFactController::notFound);
         repository.deleteById(id);
+        imageStorageService.deleteByUrl(set.getImageUrl());
         auditService.record(request, "DELETE", "WEEKLY_SET", id, "Deleted weekly set #" + id);
         return ResponseEntity.noContent().build();
+    }
+
+    // Upload or replace the set's picture (one per set, multipart field "file").
+    @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public WeeklyFactSet uploadImage(@PathVariable Long id, @RequestParam("file") MultipartFile file,
+                                     HttpServletRequest request) {
+        WeeklyFactSet set = repository.findById(id).orElseThrow(WeeklyFactController::notFound);
+        String newUrl = imageStorageService.storeForApi(file);
+        String oldUrl = set.getImageUrl();
+        set.setImageUrl(newUrl);
+        WeeklyFactSet saved = repository.save(set);
+        imageStorageService.deleteByUrl(oldUrl);
+        auditService.record(request, "UPDATE", "WEEKLY_SET", id, "Changed the picture of weekly set #" + id);
+        return saved;
+    }
+
+    @DeleteMapping("/{id}/image")
+    public WeeklyFactSet removeImage(@PathVariable Long id, HttpServletRequest request) {
+        WeeklyFactSet set = repository.findById(id).orElseThrow(WeeklyFactController::notFound);
+        String oldUrl = set.getImageUrl();
+        set.setImageUrl(null);
+        WeeklyFactSet saved = repository.save(set);
+        imageStorageService.deleteByUrl(oldUrl);
+        auditService.record(request, "UPDATE", "WEEKLY_SET", id, "Removed the picture of weekly set #" + id);
+        return saved;
     }
 
     // One-time import of sets from Firebase (sent by the admin portal).

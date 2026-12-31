@@ -8,6 +8,7 @@ import com.incrediblefacts.repository.DailyFactRepository;
 import com.incrediblefacts.repository.WeeklyFactSetRepository;
 import com.incrediblefacts.service.AuditService;
 import com.incrediblefacts.service.FactService;
+import com.incrediblefacts.service.ImageStorageService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -41,6 +42,9 @@ public class AdminBulkController {
 
     @Autowired
     private AuditService auditService;
+
+    @Autowired
+    private ImageStorageService imageStorageService;
 
     private static List<Long> ids(Map<String, Object> body) {
         List<Long> ids = new ArrayList<>();
@@ -109,6 +113,7 @@ public class AdminBulkController {
                 dailyLikeRepository.deleteByDailyFactId(fact.getId());
                 dailyBookmarkRepository.deleteByDailyFactId(fact.getId());
                 dailyRepository.deleteById(fact.getId());
+                imageStorageService.deleteByUrl(fact.getImageUrl());
             } else {
                 fact.setStatus(statusFor(action));
                 dailyRepository.save(fact);
@@ -125,6 +130,7 @@ public class AdminBulkController {
         for (WeeklyFactSet set : weeklyRepository.findAllById(ids(body))) {
             if (action.equals("delete")) {
                 weeklyRepository.deleteById(set.getId());
+                imageStorageService.deleteByUrl(set.getImageUrl());
             } else {
                 set.setStatus(statusFor(action));
                 weeklyRepository.save(set);
